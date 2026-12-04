@@ -42,7 +42,7 @@ st.markdown("""
 .stApp {
   --fg: #0B0C0E; --fg2: rgba(11, 12, 14, 0.62); --fg3: rgba(11, 12, 14, 0.50);
   --card: rgba(255, 255, 255, 0.94); --cardline: rgba(11, 12, 14, 0.14); --line: rgba(11, 12, 14, 0.11);
-  --bar: rgba(255, 255, 255, 0.92); --barline: rgba(11, 12, 14, 0.08);
+  --bar: rgba(255, 255, 255, 0.97); --barline: rgba(11, 12, 14, 0.08);
   --btn: #0B0C0E; --btnfg: #FFFFFF; --btnhover: #2A2D33;
   --soft: rgba(11, 12, 14, 0.06); --softhover: rgba(11, 12, 14, 0.11);
   --input: #FFFFFF; --inputline: rgba(11, 12, 14, 0.25);
@@ -56,7 +56,7 @@ st.markdown("""
 /* top bar, with the dark mode switch placed on it */
 .topbar {position: fixed; top: 0; left: 0; right: 0; height: 3.75rem; z-index: 999989;
          display: flex; align-items: center; gap: 10px; padding: 0 1.5rem;
-         background: var(--bar); border-bottom: 1px solid var(--barline);}
+         background: var(--bar); border-bottom: 1px solid var(--barline); backdrop-filter: blur(8px);}
 .topbar .logo {width: 26px; height: 26px; border-radius: 7px; background: #E6282B; color: #FFFFFF;
                display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .8rem;}
 .topbar .name {font-weight: 700; font-size: 1.05rem; color: var(--fg); margin: 0;}
@@ -113,9 +113,10 @@ st.markdown("""
             padding: 12px 10px; border-bottom: 1px solid var(--line);}
 .scan .row .t {font-size: .92rem; font-weight: 600; color: var(--fg); margin: 0; line-height: 1.35;}
 .scan .row .d {font-size: .76rem; color: var(--fg2); margin: 2px 0 0; line-height: 1.35;}
-.scan .row .v {font-size: .9rem; font-weight: 700; text-align: right; max-width: 55%;
-               overflow-wrap: anywhere; margin: 0;}
-.scan .row .v.mono {font-family: ui-monospace, Consolas, monospace; font-size: .85rem;}
+.scan .row > div:first-child {flex: 1 1 auto; min-width: 0;}
+.scan .row .v {flex: 0 1 auto; font-size: .9rem; font-weight: 700; text-align: right; max-width: 55%;
+               overflow-wrap: break-word; word-break: normal; margin: 0;}
+.scan .row .v.mono {font-family: ui-monospace, Consolas, monospace; font-size: .85rem; overflow-wrap: anywhere;}
 .scan .v.good {color: var(--good);}
 .scan .v.bad {color: var(--bad);}
 .scan .v.plain {color: var(--fg);}
@@ -125,6 +126,20 @@ st.markdown("""
 .scan .why ul {margin: 0 0 10px; padding-left: 1.1rem; font-size: .9rem;}
 .scan .why li {margin: 4px 0; color: var(--fg);}
 .scan .note {font-size: .8rem; color: var(--fg3); margin: 6px 10px 8px;}
+
+/* phone screens */
+@media (max-width: 640px) {
+  .block-container {padding-top: 5rem;}
+  .topbar {padding: 0 1rem; gap: 8px;}
+  .topbar .ver {display: none;}
+  .topbar .name {font-size: .92rem;}
+  .st-key-mode_switch {right: 3.25rem;}
+  .st-key-mode_switch p {font-size: .85rem;}
+  .hero .title {font-size: 1.75rem;}
+  .hero .sub {font-size: 1.1rem;}
+  .scan .head .top {flex-wrap: wrap; gap: 8px;}
+  .scan .head .lbl.r, .scan .head .status {text-align: left;}
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -229,7 +244,7 @@ DARK_CSS = """
 .stApp {
   --fg: #FFFFFF; --fg2: rgba(255, 255, 255, 0.62); --fg3: rgba(255, 255, 255, 0.52);
   --card: rgba(13, 14, 17, 0.80); --cardline: rgba(255, 255, 255, 0.16); --line: rgba(255, 255, 255, 0.12);
-  --bar: rgba(17, 18, 21, 0.92); --barline: rgba(255, 255, 255, 0.08);
+  --bar: rgba(17, 18, 21, 0.97); --barline: rgba(255, 255, 255, 0.08);
   --btn: #FFFFFF; --btnfg: #0B0C0E; --btnhover: #E2E4E8;
   --soft: rgba(255, 255, 255, 0.10); --softhover: rgba(255, 255, 255, 0.18);
   --input: #16181C; --inputline: rgba(255, 255, 255, 0.22);
@@ -261,6 +276,8 @@ DARK_CSS = """
 [data-testid="stDataFrame"], [data-testid="stTable"] {filter: invert(0.9) hue-rotate(180deg);}
 [data-testid="stStatusWidget"], [data-testid="stExpanderDetails"] {color: #E6EDF3;}
 [data-testid="stCheckbox"] span {border-color: #6E7681;}
+[data-testid="stTooltipIcon"], [data-baseweb="input"] button {color: #8B949E !important;}
+[data-testid="stTooltipIcon"] svg {stroke: #8B949E !important;}
 </style>
 """
 
@@ -377,8 +394,8 @@ if record:
     rows = [
         _row("Overall result", "Overall URL risk classification.",
              "Clean URL - Safe" if safe else HEADLINE[cls["threat_type"]], "good" if safe else "bad"),
-        _row("Risk score", "Overall threat score from 0 (clean) to 100 (high risk).",
-             f"{a['score']} - {a['verdict']}", "good" if a["verdict"] == "Benign" else "bad"),
+        _row("Risk level", "Benign (0-29), Suspicious (30-59) or Malicious (60-100).",
+             f"{a['verdict']} ({a['score']} out of 100)", "good" if a["verdict"] == "Benign" else "bad"),
         _row("Phishing", "Signs of a fake page that steals passwords or banking details.",
              *_type_check("Phishing", cls["phishing_score"], cls["threat_type"])),
         _row("Malware", "Signs that the link delivers a harmful file or program.",
